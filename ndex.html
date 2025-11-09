@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>تحميل آخر إصدار</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#ff3333;
+    --bg:#1a0000;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;font-family:'Cairo',sans-serif}
+  html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+  .bg {position:fixed;inset:0;
+    background:radial-gradient(1200px 400px at 10% 10%, rgba(255,0,0,0.06), transparent 10%),
+    linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));}
+  .code-lines {position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size:100% 2px;mix-blend-mode:screen;animation:drift 18s linear infinite;opacity:0.9;}
+  .matrix {position:absolute;inset:0;
+    background-image:repeating-linear-gradient(0deg, rgba(255,0,0,0.05), rgba(255,0,0,0.05) 1px, transparent 1px, transparent 4px);
+    mask-image:linear-gradient(180deg, rgba(0,0,0,0.6), transparent 60%);
+    animation:fall 12s linear infinite;opacity:0.7;mix-blend-mode:screen;}
+  @keyframes drift {from{transform:translateY(-8%);}to{transform:translateY(8%);}}
+  @keyframes fall {from{background-position:0 -1000px;}to{background-position:0 0;}}
+
+  .card {position:relative;width:100%;max-width:760px;margin:0 auto;top:50%;transform:translateY(-50%);
+    background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:18px;padding:36px;box-shadow:0 10px 40px rgba(2,6,23,0.7);
+    border:1px solid rgba(255,255,255,0.04);text-align:center;color:#e6eef8;backdrop-filter:blur(6px);}
+  h1{margin:0 0 8px;font-size:28px}
+  p.muted{color:rgba(230,238,248,0.7);margin:0 0 20px}
+  .btn {display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:white;
+    padding:12px 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;font-size:16px;text-decoration:none;
+    box-shadow:0 6px 20px rgba(255,0,0,0.18);}
+  .secondary {background:transparent;border:1px solid rgba(255,255,255,0.08);color:#dbe9ff}
+  .meta {margin-top:14px;color:rgba(255,255,255,0.6);font-size:14px}
+  .flex {display:flex;gap:10px;justify-content:center;align-items:center}
+  .copy-btn {padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);color:#fff;
+    border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+  .small {font-size:13px;color:rgba(255,255,255,0.6);margin-top:12px}
+  footer{position:fixed;left:12px;bottom:12px;color:rgba(255,255,255,0.25);font-size:12px}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="code-lines"></div>
+  <div class="matrix"></div>
+
+  <div class="card" id="card">
+    <h1 id="title">تحميل آخر إصدار</h1>
+    <p class="muted" id="ver">جاري جلب بيانات الإصدار...</p>
+
+    <div class="flex" style="margin-top:10px">
+      <a id="downloadBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer">تحميل الآن</a>
+      <button id="copyBtn" class="copy-btn">نسخ رابط التحميل</button>
+    </div>
+
+    <div class="meta" id="meta">المصدر: غير معروف</div>
+    <div class="small">إذا لم يعمل الزر، انسخ الرابط يدويًا ثم الصقه في متصفحك.</div>
+  </div>
+
+  <footer>ProCoders Academy</footer>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDsTkCfbUJK3bnV4GI0caSHE8XOTggnnYI",
+      authDomain: "alio-6eb47.firebaseapp.com",
+      databaseURL: "https://alio-6eb47-default-rtdb.firebaseio.com/",
+      projectId: "alio-6eb47",
+      storageBucket: "alio-6eb47.appspot.com",
+      messagingSenderId: "584481268869",
+      appId: "1:584481268869:android:b3543e690574bc8410b5ec"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    const db = firebase.database();
+    const latestRef = db.ref("/app/latest");
+
+    const downloadBtn = document.getElementById('downloadBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const ver = document.getElementById('ver');
+    const meta = document.getElementById('meta');
+
+    // تأكد أن المسار موجود
+    latestRef.once('value').then(snap => {
+      if (!snap.exists()) latestRef.set({ url:null, version:null, publishedBy:null, publishedAt:null });
+    });
+
+    latestRef.on('value', snapshot => {
+      const data = snapshot.val();
+      if (!data || !data.url) {
+        ver.textContent = 'لا يوجد إصدار منشور حالياً.';
+        downloadBtn.href = '#';
+        downloadBtn.textContent = 'لا يوجد رابط';
+        meta.textContent = 'غير متاح';
+        return;
+      }
+      const url = data.url;
+      const version = data.version || 'غير محدد';
+      const publishedBy = data.publishedBy || 'غير معروف';
+      const time = data.publishedAt ? new Date(data.publishedAt).toLocaleString('ar-EG') : 'غير معروف';
+      ver.textContent = `الإصدار ${version} • نُشر ${time}`;
+      meta.textContent = `بواسطة ${publishedBy}`;
+      downloadBtn.href = url;
+      downloadBtn.textContent = `تحميل الآن — ${version}`;
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const snap = await latestRef.once('value');
+      const data = snap.val();
+      if (!data || !data.url) return alert('لا يوجد رابط للنسخ');
+      await navigator.clipboard.writeText(data.url);
+      copyBtn.textContent = 'تم النسخ ✅';
+      setTimeout(()=>copyBtn.textContent='نسخ رابط التحميل',1500);
+    });
+  </script>
+</body>
+</html>
